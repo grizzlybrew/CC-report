@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="theme-color" content="#133463">
+<title>Laporan Hasil Case Conference — Generator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-badge">CC</div>
+    <div>
+      <h1>LAPORAN HASIL CASE CONFERENCE</h1>
+      <small>Sentra Handayani Jakarta &bull; Document Generator</small>
+    </div>
+  </div>
+
+  <div class="header-status">
+    <span id="saveIndicator" class="save-pill" title="Status penyimpanan otomatis">
+      <span class="dot"></span>
+      <span id="saveStatusText">Tersimpan</span>
+    </span>
+  </div>
+
+  <div class="header-actions">
+    <button type="button" class="btn btn-ghost" onclick="fillSampleData()" title="Isi data contoh untuk simulasi">
+      Contoh Data
+    </button>
+    <button type="button" class="btn btn-danger-soft" onclick="resetForm()">
+      Reset
+    </button>
+    <button type="button" class="btn btn-primary export-trigger" onclick="exportPDF()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Ekspor PDF</span>
+    </button>
+  </div>
+</header>
+
+<!-- Navigasi Tab Mobile -->
+<nav class="mobile-tabs" aria-label="Navigasi Mobile">
+  <button type="button" class="mobile-tab active" data-tab="form" onclick="switchMobileTab('form')">
+    <span>Isi Formulir</span>
+    <span id="mobileProgressBadge" class="tab-badge">0%</span>
+  </button>
+  <button type="button" class="mobile-tab" data-tab="preview" onclick="switchMobileTab('preview')">
+    <span>Pratinjau A4</span>
+    <span id="mobilePageBadge" class="tab-badge">2 Hal</span>
+  </button>
+</nav>
+
+<main id="mainContainer" class="workspace tab-form-active">
+
+  <!-- PANEL KIRI: EDITOR TERPANDU -->
+  <section class="editor-panel" id="formSection">
+
+    <!-- Progress Bar Kelengkapan -->
+    <div class="progress-card">
+      <div class="progress-header">
+        <span class="progress-title">Kelengkapan Dokumen</span>
+        <span id="progressPercent" class="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+      </div>
+      <div class="step-pills" role="tablist">
+        <button type="button" class="step-pill active" data-step="1" onclick="goToStep(1)">1. Identitas</button>
+        <button type="button" class="step-pill" data-step="2" onclick="goToStep(2)">2. Pembahasan</button>
+        <button type="button" class="step-pill" data-step="3" onclick="goToStep(3)">3. Petugas & TTD</button>
+        <button type="button" class="step-pill" data-step="4" onclick="goToStep(4)">4. Dokumentasi</button>
+      </div>
+    </div>
+
+    <!-- STEP 1: IDENTITAS PM -->
+    <div class="step-card active" data-step-card="1">
+      <div class="card-head">
+        <span class="step-num">01</span>
+        <div>
+          <h3>Identitas Penerima Manfaat (PM)</h3>
+          <p>Data pokok PM yang dibahas dalam Case Conference.</p>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="name">Nama Lengkap PM <span class="req">*</span></label>
+        <input id="name" type="text" autocomplete="name" placeholder="Contoh: Ahmad Fauzan">
+      </div>
+
+      <div class="field-group">
+        <label for="birth">Tempat, Tanggal Lahir <span class="req">*</span></label>
+        <input id="birth" type="text" placeholder="Contoh: Jakarta, 10 April 2008">
+      </div>
+
+      <div class="field-group">
+        <label for="address">Alamat Lengkap <span class="req">*</span></label>
+        <textarea id="address" rows="2" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota/Kabupaten"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="case">Kategori / Kasus <span class="req">*</span></label>
+          <input id="case" type="text" placeholder="Contoh: Anak Berhadapan dengan Hukum">
+        </div>
+
+        <div class="field-group">
+          <label for="entry">Tanggal Masuk <span class="req">*</span></label>
+          <input id="entry" type="date">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="referral">Instansi Rujukan <span class="req">*</span></label>
+        <input id="referral" type="text" placeholder="Contoh: Dinas Sosial / Kepolisian / Bapas">
+      </div>
+
+      <div class="step-nav">
+        <span></span>
+        <button type="button" class="btn btn-primary" onclick="goToStep(2)">Lanjut: Hasil Pembahasan →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: HASIL PEMBAHASAN -->
+    <div class="step-card" data-step-card="2">
+      <div class="card-head">
+        <span class="step-num">02</span>
+        <div>
+          <h3>Hasil Pembahasan Case Conference</h3>
+          <p>Gunakan tombol Enter untuk memisahkan antarparagraf.</p>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label for="assessment">Pembahasan Hasil Asesmen <span class="req">*</span></label>
+          <span class="char-hint" id="count-assessment">0 karakter</span>
+        </div>
+        <textarea id="assessment" rows="5" placeholder="Uraikan kondisi biopsikososial, latar belakang masalah, dan temuan asesmen..."></textarea>
+      </div>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label for="intervention">Rencana Intervensi <span class="req">*</span></label>
+          <span class="char-hint" id="count-intervention">0 karakter</span>
+        </div>
+        <textarea id="intervention" rows="5" placeholder="Uraikan langkah layanan, rehabilitasi sosial, pendampingan, dan pihak yang terlibat..."></textarea>
+      </div>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label for="recommendation">Rekomendasi Hasil Kesepakatan <span class="req">*</span></label>
+          <span class="char-hint" id="count-recommendation">0 karakter</span>
+        </div>
+        <textarea id="recommendation" rows="5" placeholder="Tuliskan keputusan akhir dan tindak lanjut yang disepakati forum CC..."></textarea>
+      </div>
+
+      <div class="step-nav">
+        <button type="button" class="btn btn-secondary" onclick="goToStep(1)">← Identitas</button>
+        <button type="button" class="btn btn-primary" onclick="goToStep(3)">Lanjut: Petugas & TTD →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: PETUGAS & TANDA TANGAN -->
+    <div class="step-card" data-step-card="3">
+      <div class="card-head">
+        <span class="step-num">03</span>
+        <div>
+          <h3>Petugas Pelaksana & Tanda Tangan</h3>
+          <p>Pengesahan dokumen laporan hasil Case Conference.</p>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="city">Tempat Laporan</label>
+          <input id="city" type="text" value="Jakarta">
+        </div>
+
+        <div class="field-group">
+          <label for="meetingDate">Tanggal CC <span class="req">*</span></label>
+          <input id="meetingDate" type="date">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="officer">Nama Petugas Pelaksana <span class="req">*</span></label>
+        <input id="officer" type="text" placeholder="Nama lengkap beserta gelar petugas">
+      </div>
+
+      <div class="field-group">
+        <label>Tanda Tangan Digital</label>
+        <div class="sig-mode-switch">
+          <button type="button" class="sig-mode-btn active" data-sig-mode="draw" onclick="switchSigMode('draw')">
+            Tanda Tangan Langsung
+          </button>
+          <button type="button" class="sig-mode-btn" data-sig-mode="upload" onclick="switchSigMode('upload')">
+            Unggah File Gambar
+          </button>
+        </div>
+
+        <!-- Mode 1: Kanvas Tanda Tangan Langsung -->
+        <div id="sigDrawBox" class="sig-pad-wrap">
+          <canvas id="signatureCanvas" width="520" height="170"></canvas>
+          <div class="sig-pad-toolbar">
+            <span class="hint">Goreskan tanda tangan di kotak putih di atas</span>
+            <button type="button" class="btn-mini" onclick="clearSignatureCanvas()">Bersihkan</button>
+          </div>
+        </div>
+
+        <!-- Mode 2: Upload Gambar TTD -->
+        <div id="sigUploadBox" class="upload-dropzone" style="display:none;">
+          <input type="file" id="signatureInput" accept="image/*">
+          <p class="hint">Pilih gambar tanda tangan (disarankan PNG latar transparan).</p>
+        </div>
+
+        <div id="sigActiveBanner" class="sig-active-banner" style="display:none;">
+          <span>✓ Tanda tangan aktif pada dokumen</span>
+          <button type="button" class="btn-mini danger" onclick="removeSignature()">Hapus TTD</button>
+        </div>
+      </div>
+
+      <div class="step-nav">
+        <button type="button" class="btn btn-secondary" onclick="goToStep(2)">← Pembahasan</button>
+        <button type="button" class="btn btn-primary" onclick="goToStep(4)">Lanjut: Dokumentasi →</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: DOKUMENTASI FOTO -->
+    <div class="step-card" data-step-card="4">
+      <div class="card-head">
+        <span class="step-num">04</span>
+        <div>
+          <h3>Dokumentasi Kegiatan</h3>
+          <p>Otomatis tersusun 2 foto per halaman A4.</p>
+        </div>
+      </div>
+
+      <label class="upload-dropzone photo-dropzone" for="photoInput">
+        <input type="file" id="photoInput" accept="image/*" multiple>
+        <div class="drop-icon">+</div>
+        <strong>Ketuk untuk memilih atau memotret foto</strong>
+        <span>Mendukung unggah banyak foto sekaligus (JPG, PNG, WEBP)</span>
+      </label>
+
+      <div class="photo-meta-bar">
+        <span id="photoCount">Belum ada foto yang diunggah.</span>
+        <button type="button" id="clearAllPhotosBtn" class="btn-mini danger" style="display:none;" onclick="clearAllPhotos()">
+          Hapus Semua
+        </button>
+      </div>
+
+      <div id="photoThumbList" class="thumb-grid"></div>
+
+      <div class="step-nav">
+        <button type="button" class="btn btn-secondary" onclick="goToStep(3)">← Petugas & TTD</button>
+        <button type="button" class="btn btn-primary export-trigger" onclick="exportPDF()">
+          Selesai & Ekspor PDF
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- PANEL KANAN: PRATINJAU A4 LIVE -->
+  <section class="preview-section" id="previewSection">
+    <div class="preview-toolbar">
+      <div>
+        <h2>Pratinjau Dokumen A4</h2>
+        <p id="pageSummary">Format A4 (210 &times; 297 mm) &bull; Margin Standar Resmi</p>
+      </div>
+      <div class="zoom-controls">
+        <span class="zoom-pill" id="zoomIndicator">100%</span>
+      </div>
+    </div>
+
+    <div class="preview-viewport" id="previewArea">
+      <div class="preview-scale-host" id="previewScaleHost">
+        <div id="reportPages"></div>
+        <div id="photoPages"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Bilah Aksi Bawah Layar HP -->
+<div class="mobile-bottom-bar">
+  <button type="button" class="btn btn-secondary" id="mobileSwitchActionBtn" onclick="toggleMobileTab()">
+    Lihat Pratinjau A4
+  </button>
+  <button type="button" class="btn btn-primary export-trigger" onclick="exportPDF()">
+    ↓ Ekspor PDF
+  </button>
+</div>
+
+<!-- Toast Notification -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>

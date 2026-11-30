@@ -15,6 +15,11 @@ const REQUIRED_FIELDS = [
   "meetingDate", "officer"
 ];
 
+// Batas karakter agar Poin 2, 3, 4 + Identitas + TTD selalu muat dalam 1 halaman A4
+const DISCUSSION_FIELDS = ["assessment", "intervention", "recommendation"];
+const MAX_TOTAL_DISCUSSION_CHARS = 850;
+const MAX_SINGLE_FIELD_CHARS = 350;
+
 let db = null;
 let signatureData = "";
 let photoData = [];
@@ -35,7 +40,8 @@ function cacheDOM() {
     "saveIndicator", "saveStatusText", "pageSummary", "zoomIndicator",
     "previewArea", "previewScaleHost", "reportPages", "photoPages",
     "mainContainer", "mobilePageBadge", "mobileProgressBadge", "mobileSwitchActionBtn",
-    "progressPercent", "progressFill", "toastContainer"
+    "progressPercent", "progressFill", "toastContainer",
+    "quotaBanner", "quotaRemainingText", "quotaFill"
   ];
 
   ids.forEach(id => {
@@ -45,7 +51,81 @@ function cacheDOM() {
 }
 
 /* ==================================
-   2. TOAST NOTIFICATION & STEPPER UX
+   2. ENFORCEMENT BATAS KARAKTER 1 HALAMAN
+================================== */
+
+function enforceSinglePageCharLimit(changedInput) {
+  // 1. Batasi per kolom maksimal MAX_SINGLE_FIELD_CHARS
+  DISCUSSION_FIELDS.forEach(id => {
+    const el = dom[id];
+    if (el && el.value.length > MAX_SINGLE_FIELD_CHARS) {
+      el.value = el.value.slice(0, MAX_SINGLE_FIELD_CHARS);
+    }
+  });
+
+  // 2. Hitung total karakter gabungan
+  let totalUsed = DISCUSSION_FIELDS.reduce((sum, id) => {
+    return sum + (dom[id] ? dom[id].value.length : 0);
+  }, 0);
+
+  // 3. Jika melebihi kuota gabungan 1 halaman, potong input yang sedang diketik/diubah
+  if (totalUsed > MAX_TOTAL_DISCUSSION_CHARS) {
+    const excess = totalUsed - MAX_TOTAL_DISCUSSION_CHARS;
+    if (changedInput && DISCUSSION_FIELDS.includes(changedInput.id)) {
+      changedInput.value = changedInput.value.slice(0, Math.max(0, changedInput.value.length - excess));
+    } else {
+      let remainingExcess = excess;
+      for (let i = DISCUSSION_FIELDS.length - 1; i >= 0 && remainingExcess > 0; i--) {
+        const el = dom[DISCUSSION_FIELDS[i]];
+        if (!el) continue;
+        const cut = Math.min(el.value.length, remainingExcess);
+        el.value = el.value.slice(0, el.value.length - cut);
+        remainingExcess -= cut;
+      }
+    }
+  }
+
+  // 4. Perbarui atribut maxLength dinamis pada tiap textarea
+  const updatedTotal = DISCUSSION_FIELDS.reduce((sum, id) => {
+    return sum + (dom[id] ? dom[id].value.length : 0);
+  }, 0);
+  const remainingGlobal = Math.max(0, MAX_TOTAL_DISCUSSION_CHARS - updatedTotal);
+
+  DISCUSSION_FIELDS.forEach(id => {
+    const el = dom[id];
+    if (!el) return;
+    const allowedForThisField = Math.min(MAX_SINGLE_FIELD_CHARS, el.value.length + remainingGlobal);
+    el.maxLength = allowedForThisField;
+
+    const counter = document.getElementById(`count-${id}`);
+    if (counter) {
+      counter.textContent = `${el.value.length} / ${allowedForThisField}`;
+      counter.classList.remove("near-limit", "at-limit");
+      if (remainingGlobal === 0 || el.value.length >= MAX_SINGLE_FIELD_CHARS) {
+        counter.classList.add("at-limit");
+      } else if (remainingGlobal <= 120 || el.value.length >= MAX_SINGLE_FIELD_CHARS - 40) {
+        counter.classList.add("near-limit");
+      }
+    }
+  });
+
+  // 5. Perbarui indikator kuota 1 halaman
+  if (dom.quotaRemainingText && dom.quotaFill && dom.quotaBanner) {
+    const usedPct = Math.min(100, Math.round((updatedTotal / MAX_TOTAL_DISCUSSION_CHARS) * 100));
+    dom.quotaRemainingText.textContent = `${remainingGlobal} / ${MAX_TOTAL_DISCUSSION_CHARS} karakter tersisa`;
+    dom.quotaFill.style.width = `${usedPct}%`;
+
+    dom.quotaBanner.classList.remove("warning", "full");
+    if (remainingGlobal === 0) {
+      dom.quotaBanner.classList.add("full");
+    } else if (remainingGlobal <= 120) {
+      dom.quotaBanner.classList.add("warning");
+    }
+  }
+}
+
+/* ==================================
+   3. TOAST NOTIFICATION & STEPPER UX
 ================================== */
 
 function showToast(message, type = "info") {
@@ -94,7 +174,6 @@ function updateProgressUI() {
   if (dom.progressFill) dom.progressFill.style.width = `${percent}%`;
   if (dom.mobileProgressBadge) dom.mobileProgressBadge.textContent = `${percent}%`;
 
-  // Tandai step yang sudah lengkap
   const stepChecks = {
     1: ["name", "birth", "address", "case", "referral", "entry"],
     2: ["assessment", "intervention", "recommendation"],
@@ -112,18 +191,10 @@ function updateProgressUI() {
       pill.classList.toggle("completed", allDone);
     }
   });
-
-  // Update penghitung karakter textarea
-  ["assessment", "intervention", "recommendation"].forEach(id => {
-    const counter = document.getElementById(`count-${id}`);
-    if (counter && dom[id]) {
-      counter.textContent = `${dom[id].value.length} karakter`;
-    }
-  });
 }
 
 /* ==================================
-   3. NAVIGASI & PENSKALAAN LAYAR HP
+   4. NAVIGASI & PENSKALAAN LAYAR HP
 ================================== */
 
 function switchMobileTab(tabName) {
@@ -182,7 +253,7 @@ function scalePreviewForMobile() {
 }
 
 /* ==================================
-   4. FORMAT TANGGAL & DATA LOGO
+   5. FORMAT TANGGAL & DATA LOGO
 ================================== */
 
 function formatDate(value) {
@@ -230,7 +301,7 @@ async function ensureSafeLogo() {
 }
 
 /* ==================================
-   5. MESIN PAGINASI A4 REAL-TIME
+   6. MESIN PAGINASI A4 REAL-TIME
 ================================== */
 
 function createA4Page(container) {
@@ -262,126 +333,28 @@ function buildParagraphElements(text) {
   });
 }
 
-function splitParagraphToFit(paragraphEl, valueContainer, pageContent) {
-  const fullText = paragraphEl.textContent;
-  const words = fullText.split(/\s+/);
-
-  if (words.length <= 1) return null;
-
-  let low = 1;
-  let high = words.length - 1;
-  let bestFit = 0;
-
-  while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
-    paragraphEl.textContent = words.slice(0, mid).join(" ");
-
-    if (!isOverflowing(pageContent)) {
-      bestFit = mid;
-      low = mid + 1;
-    } else {
-      high = mid - 1;
-    }
-  }
-
-  if (bestFit === 0) {
-    paragraphEl.textContent = fullText;
-    return null;
-  }
-
-  paragraphEl.textContent = words.slice(0, bestFit).join(" ");
-  const remainingText = words.slice(bestFit).join(" ");
-
-  const nextP = document.createElement("p");
-  nextP.className = "doc-paragraph";
-  nextP.textContent = remainingText;
-  return nextP;
-}
-
 function appendFlowRow(container, currentPageContent, rowConfig) {
-  let activeContent = currentPageContent;
+  const row = document.createElement("div");
+  row.className = "document-row section-row";
 
-  const createRowShell = (showHeader) => {
-    const row = document.createElement("div");
-    row.className = rowConfig.isIdentity ? "document-row" : "document-row section-row";
-    if (rowConfig.noTopMargin) row.style.marginTop = "0";
+  const colNum = document.createElement("div");
+  colNum.textContent = rowConfig.num;
 
-    const colNum = document.createElement("div");
-    colNum.textContent = showHeader ? rowConfig.num : "";
+  const colLabel = document.createElement("div");
+  colLabel.textContent = rowConfig.label;
 
-    const colLabel = document.createElement("div");
-    colLabel.textContent = showHeader ? rowConfig.label : "";
+  const colColon = document.createElement("div");
+  colColon.textContent = ":";
 
-    const colColon = document.createElement("div");
-    colColon.textContent = showHeader ? ":" : "";
-
-    const colVal = document.createElement("div");
-    colVal.className = "value";
-
-    row.append(colNum, colLabel, colColon, colVal);
-    return { row, colVal };
-  };
+  const colVal = document.createElement("div");
+  colVal.className = "value";
 
   const paragraphs = buildParagraphElements(rowConfig.value);
+  paragraphs.forEach(p => colVal.appendChild(p));
 
-  if (paragraphs.length === 0) {
-    const { row } = createRowShell(true);
-    activeContent.appendChild(row);
-    if (isOverflowing(activeContent)) {
-      activeContent.removeChild(row);
-      activeContent = createA4Page(container);
-      activeContent.appendChild(row);
-    }
-    return activeContent;
-  }
-
-  let isFirstChunkOfRow = true;
-  let shell = createRowShell(true);
-  activeContent.appendChild(shell.row);
-
-  if (isOverflowing(activeContent)) {
-    activeContent.removeChild(shell.row);
-    activeContent = createA4Page(container);
-    activeContent.appendChild(shell.row);
-  }
-
-  let queue = [...paragraphs];
-
-  while (queue.length > 0) {
-    const p = queue.shift();
-    shell.colVal.appendChild(p);
-
-    if (isOverflowing(activeContent)) {
-      const overflowParagraph = splitParagraphToFit(p, shell.colVal, activeContent);
-
-      if (overflowParagraph) {
-        activeContent = createA4Page(container);
-        shell = createRowShell(false);
-        shell.row.style.marginTop = "0";
-        activeContent.appendChild(shell.row);
-        queue.unshift(overflowParagraph);
-      } else {
-        shell.colVal.removeChild(p);
-
-        if (isFirstChunkOfRow && shell.colVal.childNodes.length === 0) {
-          activeContent.removeChild(shell.row);
-          activeContent = createA4Page(container);
-          shell = createRowShell(true);
-          activeContent.appendChild(shell.row);
-        } else {
-          activeContent = createA4Page(container);
-          shell = createRowShell(false);
-          shell.row.style.marginTop = "0";
-          activeContent.appendChild(shell.row);
-        }
-        queue.unshift(p);
-      }
-    }
-
-    isFirstChunkOfRow = false;
-  }
-
-  return activeContent;
+  row.append(colNum, colLabel, colColon, colVal);
+  currentPageContent.appendChild(row);
+  return currentPageContent;
 }
 
 function renderReportPages() {
@@ -463,10 +436,10 @@ function renderReportPages() {
     activeContent = appendFlowRow(container, activeContent, sec);
   });
 
-  // 6. Blok Tanda Tangan (Anti-Orphan)
+  // 6. Blok Tanda Tangan (Selalu menyatu di Halaman 1)
   const sigBlock = document.createElement("div");
   sigBlock.className = "signature";
-  sigBlock.style.marginTop = "10mm";
+  sigBlock.style.marginTop = "8mm";
 
   const cityText = (dom.city.value || "").trim() || "Jakarta";
   const meetingText = formatDate(dom.meetingDate.value);
@@ -475,7 +448,7 @@ function renderReportPages() {
   sigBlock.innerHTML = `
     <div class="signature-date">${cityText}, ${meetingText}</div>
     <div>Petugas Pelaksana,</div>
-    <div class="signature-space" style="height:${signatureData ? "4mm" : "18mm"}"></div>
+    <div class="signature-space" style="height:${signatureData ? "3mm" : "16mm"}"></div>
     ${signatureData ? `<img src="${signatureData}" alt="Tanda Tangan Petugas">` : ""}
     <div><b></b></div>
   `;
@@ -483,54 +456,15 @@ function renderReportPages() {
 
   activeContent.appendChild(sigBlock);
 
+  // Jaring pengaman jika spasi antar-baris berlebih
   if (isOverflowing(activeContent)) {
-    activeContent.removeChild(sigBlock);
-
-    const lastRow = activeContent.lastElementChild;
-    let companionRow = null;
-
-    if (lastRow && lastRow.classList.contains("document-row")) {
-      const valContainer = lastRow.querySelector(".value");
-      const paragraphs = valContainer ? Array.from(valContainer.querySelectorAll(".doc-paragraph")) : [];
-
-      if (paragraphs.length > 1) {
-        const lastParagraph = paragraphs[paragraphs.length - 1];
-        valContainer.removeChild(lastParagraph);
-
-        companionRow = document.createElement("div");
-        companionRow.className = "document-row section-row";
-        companionRow.style.marginTop = "0";
-        companionRow.innerHTML = `<div></div><div></div><div></div><div class="value"></div>`;
-        companionRow.querySelector(".value").appendChild(lastParagraph);
-      } else if (paragraphs.length === 1) {
-        const p = paragraphs[0];
-        const words = p.textContent.trim().split(/\s+/);
-        if (words.length > 25) {
-          const splitIndex = words.length - 18;
-          p.textContent = words.slice(0, splitIndex).join(" ");
-
-          const tailP = document.createElement("p");
-          tailP.className = "doc-paragraph";
-          tailP.textContent = words.slice(splitIndex).join(" ");
-
-          companionRow = document.createElement("div");
-          companionRow.className = "document-row section-row";
-          companionRow.style.marginTop = "0";
-          companionRow.innerHTML = `<div></div><div></div><div></div><div class="value"></div>`;
-          companionRow.querySelector(".value").appendChild(tailP);
-        } else {
-          activeContent.removeChild(lastRow);
-          companionRow = lastRow;
-        }
-      }
-    }
-
-    activeContent = createA4Page(container);
-    if (companionRow) {
-      activeContent.appendChild(companionRow);
-    }
-    sigBlock.style.marginTop = "10mm";
-    activeContent.appendChild(sigBlock);
+    logoArea.style.marginBottom = "4mm";
+    titleEl.style.marginBottom = "8mm";
+    sigBlock.style.marginTop = "5mm";
+    container.querySelectorAll(".section-row").forEach(r => {
+      r.style.marginTop = "4px";
+      r.style.marginBottom = "4px";
+    });
   }
 
   updatePageCounter();
@@ -552,7 +486,7 @@ function updatePageCounter() {
 }
 
 /* ==================================
-   6. DIGITAL SIGNATURE PAD & UPLOAD
+   7. DIGITAL SIGNATURE PAD & UPLOAD
 ================================== */
 
 let isDrawing = false;
@@ -659,7 +593,7 @@ function removeSignature() {
 }
 
 /* ==================================
-   7. MANAJEMEN & PREVIEW DOKUMENTASI
+   8. MANAJEMEN & PREVIEW DOKUMENTASI
 ================================== */
 
 function movePhoto(index, direction) {
@@ -806,13 +740,14 @@ function renderPhotos() {
 }
 
 function updateAllPreviews() {
+  enforceSinglePageCharLimit();
   updateSignatureBanner();
   renderReportPages();
   renderPhotos();
 }
 
 /* ==================================
-   8. PENYIMPANAN OTOMATIS (INDEXEDDB)
+   9. PENYIMPANAN OTOMATIS (INDEXEDDB)
 ================================== */
 
 function openDatabase() {
@@ -924,7 +859,6 @@ async function loadForm() {
       updateAllPreviews();
       setSaveBadge(false, "Draf Dipulihkan");
     } else {
-      // Set default tanggal CC ke hari ini jika masih kosong
       if (dom.meetingDate && !dom.meetingDate.value) {
         dom.meetingDate.value = new Date().toISOString().slice(0, 10);
       }
@@ -938,7 +872,7 @@ async function loadForm() {
 }
 
 /* ==================================
-   9. KOMPRESI GAMBAR & SAMPLE DATA
+   10. KOMPRESI GAMBAR & SAMPLE DATA
 ================================== */
 
 function fileToDataURL(file) {
@@ -990,25 +924,24 @@ function fillSampleData() {
   dom.referral.value = "Balai Pemasyarakatan (Bapas) Kelas I Jakarta Timur-Utara";
   dom.entry.value = "2026-11-10";
   dom.assessment.value =
-    "Berdasarkan hasil asesmen biopsikososial, PM menunjukkan perkembangan adaptasi yang baik selama berada di Sentra Handayani Jakarta. PM memiliki motivasi tinggi untuk melanjutkan pendidikan kesetaraan dan memperbaiki komunikasi dengan keluarga inti.\n" +
-    "Dukungan orang tua cukup kooperatif namun memerlukan penguatan pola pengasuhan positif serta pengawasan lingkungan pergaulan pasca-reintegrasi.";
+    "Berdasarkan asesmen biopsikososial, PM menunjukkan adaptasi positif di Sentra Handayani Jakarta, memiliki motivasi melanjutkan pendidikan, dan didukung keluarga inti yang kooperatif namun membutuhkan penguatan pola pengasuhan.";
   dom.intervention.value =
-    "1. Pemberian layanan konseling psikososial individual dan terapi kelompok secara berkala.\n" +
-    "2. Penguatan kapasitas keluarga melalui bimbingan sosial dan home visit bersama pekerja sosial daerah.\n" +
-    "3. Fasilitasi asesmen minat bakat serta pelatihan keterampilan vokasional sesuai potensi PM.";
+    "1. Layanan konseling psikososial individual dan terapi kelompok berkala.\n" +
+    "2. Bimbingan sosial keluarga dan home visit bersama pekerja sosial daerah.\n" +
+    "3. Pelatihan keterampilan vokasional sesuai minat dan bakat PM.";
   dom.recommendation.value =
-    "Forum Case Conference menyepakati bahwa PM layak mengikuti program rehabilitasi sosial lanjutan selama 3 bulan dengan evaluasi perkembangan setiap bulan, serta dipersiapkan untuk proses reintegrasi keluarga bersama Bapas dan Dinas Sosial setempat.";
+    "Forum Case Conference menyepakati PM mengikuti rehabilitasi sosial lanjutan selama 3 bulan dengan evaluasi bulanan serta persiapan reintegrasi keluarga bersama Bapas dan Dinas Sosial setempat.";
   dom.city.value = "Jakarta";
   dom.meetingDate.value = new Date().toISOString().slice(0, 10);
   dom.officer.value = "Nadia Kusuma, S.Tr.Sos.";
 
   updateAllPreviews();
   saveForm();
-  showToast("Contoh data berhasil diisi.", "success");
+  showToast("Contoh data berhasil diisi (1 halaman penuh).", "success");
 }
 
 /* ==================================
-   10. EKSPOR PDF A4 PRESISI
+   11. EKSPOR PDF A4 PRESISI
 ================================== */
 
 function getPdfFilename() {
@@ -1174,7 +1107,7 @@ async function exportPDF() {
 }
 
 /* ==================================
-   11. RESET FORMULIR
+   12. RESET FORMULIR
 ================================== */
 
 async function resetForm() {
@@ -1211,17 +1144,23 @@ async function resetForm() {
 }
 
 /* ==================================
-   12. EVENT LISTENERS & INIT
+   13. EVENT LISTENERS & INIT
 ================================== */
 
 function bindEvents() {
   document.querySelectorAll(".editor-panel input:not([type=file]), .editor-panel textarea")
     .forEach(el => {
       el.addEventListener("input", () => {
+        if (DISCUSSION_FIELDS.includes(el.id)) {
+          enforceSinglePageCharLimit(el);
+        }
         renderReportPages();
         saveForm();
       });
       el.addEventListener("change", () => {
+        if (DISCUSSION_FIELDS.includes(el.id)) {
+          enforceSinglePageCharLimit(el);
+        }
         renderReportPages();
         saveForm();
       });
@@ -1279,6 +1218,9 @@ function bindEvents() {
 
   window.addEventListener("resize", () => {
     scalePreviewForMobile();
+    if (currentStep === 3) {
+      resizeSignatureCanvas();
+    }
   });
 }
 

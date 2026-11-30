@@ -368,6 +368,65 @@ label {
   color: var(--text-muted);
 }
 
+.char-hint.near-limit {
+  color: #b26a00;
+  font-weight: 700;
+}
+
+.char-hint.at-limit {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.quota-banner {
+  background: var(--primary-soft);
+  border: 1px solid #c9dbf5;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.quota-banner.warning {
+  background: #fff8eb;
+  border-color: #f2d29b;
+}
+
+.quota-banner.full {
+  background: var(--danger-soft);
+  border-color: #f5c2bf;
+}
+
+.quota-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.quota-track {
+  height: 6px;
+  background: rgba(22, 43, 73, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.quota-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.quota-banner.warning .quota-fill {
+  background: #d98200;
+}
+
+.quota-banner.full .quota-fill {
+  background: var(--danger);
+}
+
 input[type="text"],
 input[type="date"],
 textarea {

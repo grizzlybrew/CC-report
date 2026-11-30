@@ -69,7 +69,7 @@
       <div class="step-pills" role="tablist">
         <button type="button" class="step-pill active" data-step="1" onclick="goToStep(1)">1. Identitas</button>
         <button type="button" class="step-pill" data-step="2" onclick="goToStep(2)">2. Pembahasan</button>
-        <button type="button" class="step-pill" data-step="3" onclick="goToStep(3)">3. Petugas & TTD</button>
+        <button type="button" class="step-pill" data-step="3" onclick="goToStep(3)">3. Petugas &amp; TTD</button>
         <button type="button" class="step-pill" data-step="4" onclick="goToStep(4)">4. Dokumentasi</button>
       </div>
     </div>
@@ -118,47 +118,57 @@
 
       <div class="step-nav">
         <span></span>
-        <button type="button" class="btn btn-primary" onclick="goToStep(2)">Lanjut: Hasil Pembahasan →</button>
+        <button type="button" class="btn btn-primary" onclick="goToStep(2)">Lanjut: Hasil Pembahasan &rarr;</button>
       </div>
     </div>
 
-    <!-- STEP 2: HASIL PEMBAHASAN -->
+    <!-- STEP 2: HASIL PEMBAHASAN (DENGAN BATAS KARAKTER 1 HALAMAN) -->
     <div class="step-card" data-step-card="2">
       <div class="card-head">
         <span class="step-num">02</span>
         <div>
           <h3>Hasil Pembahasan Case Conference</h3>
-          <p>Gunakan tombol Enter untuk memisahkan antarparagraf.</p>
+          <p>Dibatasi otomatis agar seluruh laporan + TTD muat dalam 1 halaman A4.</p>
+        </div>
+      </div>
+
+      <div class="quota-banner" id="quotaBanner">
+        <div class="quota-top">
+          <span>Sisa Kuota 1 Halaman A4</span>
+          <strong id="quotaRemainingText">850 / 850 karakter tersisa</strong>
+        </div>
+        <div class="quota-track">
+          <div class="quota-fill" id="quotaFill" style="width: 0%"></div>
         </div>
       </div>
 
       <div class="field-group">
         <div class="label-row">
           <label for="assessment">Pembahasan Hasil Asesmen <span class="req">*</span></label>
-          <span class="char-hint" id="count-assessment">0 karakter</span>
+          <span class="char-hint" id="count-assessment">0 / 350</span>
         </div>
-        <textarea id="assessment" rows="5" placeholder="Uraikan kondisi biopsikososial, latar belakang masalah, dan temuan asesmen..."></textarea>
+        <textarea id="assessment" rows="4" maxlength="350" placeholder="Uraikan kondisi biopsikososial, latar belakang masalah, dan temuan asesmen..."></textarea>
       </div>
 
       <div class="field-group">
         <div class="label-row">
           <label for="intervention">Rencana Intervensi <span class="req">*</span></label>
-          <span class="char-hint" id="count-intervention">0 karakter</span>
+          <span class="char-hint" id="count-intervention">0 / 350</span>
         </div>
-        <textarea id="intervention" rows="5" placeholder="Uraikan langkah layanan, rehabilitasi sosial, pendampingan, dan pihak yang terlibat..."></textarea>
+        <textarea id="intervention" rows="4" maxlength="350" placeholder="Uraikan langkah layanan, rehabilitasi sosial, dan pihak yang terlibat..."></textarea>
       </div>
 
       <div class="field-group">
         <div class="label-row">
           <label for="recommendation">Rekomendasi Hasil Kesepakatan <span class="req">*</span></label>
-          <span class="char-hint" id="count-recommendation">0 karakter</span>
+          <span class="char-hint" id="count-recommendation">0 / 350</span>
         </div>
-        <textarea id="recommendation" rows="5" placeholder="Tuliskan keputusan akhir dan tindak lanjut yang disepakati forum CC..."></textarea>
+        <textarea id="recommendation" rows="4" maxlength="350" placeholder="Tuliskan keputusan akhir dan tindak lanjut yang disepakati forum CC..."></textarea>
       </div>
 
       <div class="step-nav">
-        <button type="button" class="btn btn-secondary" onclick="goToStep(1)">← Identitas</button>
-        <button type="button" class="btn btn-primary" onclick="goToStep(3)">Lanjut: Petugas & TTD →</button>
+        <button type="button" class="btn btn-secondary" onclick="goToStep(1)">&larr; Identitas</button>
+        <button type="button" class="btn btn-primary" onclick="goToStep(3)">Lanjut: Petugas &amp; TTD &rarr;</button>
       </div>
     </div>
 
@@ -167,7 +177,7 @@
       <div class="card-head">
         <span class="step-num">03</span>
         <div>
-          <h3>Petugas Pelaksana & Tanda Tangan</h3>
+          <h3>Petugas Pelaksana &amp; Tanda Tangan</h3>
           <p>Pengesahan dokumen laporan hasil Case Conference.</p>
         </div>
       </div>
@@ -216,14 +226,14 @@
         </div>
 
         <div id="sigActiveBanner" class="sig-active-banner" style="display:none;">
-          <span>✓ Tanda tangan aktif pada dokumen</span>
+          <span>&#10003; Tanda tangan aktif pada dokumen</span>
           <button type="button" class="btn-mini danger" onclick="removeSignature()">Hapus TTD</button>
         </div>
       </div>
 
       <div class="step-nav">
-        <button type="button" class="btn btn-secondary" onclick="goToStep(2)">← Pembahasan</button>
-        <button type="button" class="btn btn-primary" onclick="goToStep(4)">Lanjut: Dokumentasi →</button>
+        <button type="button" class="btn btn-secondary" onclick="goToStep(2)">&larr; Pembahasan</button>
+        <button type="button" class="btn btn-primary" onclick="goToStep(4)">Lanjut: Dokumentasi &rarr;</button>
       </div>
     </div>
 
@@ -254,9 +264,9 @@
       <div id="photoThumbList" class="thumb-grid"></div>
 
       <div class="step-nav">
-        <button type="button" class="btn btn-secondary" onclick="goToStep(3)">← Petugas & TTD</button>
+        <button type="button" class="btn btn-secondary" onclick="goToStep(3)">&larr; Petugas &amp; TTD</button>
         <button type="button" class="btn btn-primary export-trigger" onclick="exportPDF()">
-          Selesai & Ekspor PDF
+          Selesai &amp; Ekspor PDF
         </button>
       </div>
     </div>
@@ -291,7 +301,7 @@
     Lihat Pratinjau A4
   </button>
   <button type="button" class="btn btn-primary export-trigger" onclick="exportPDF()">
-    ↓ Ekspor PDF
+    &darr; Ekspor PDF
   </button>
 </div>
 
